@@ -170,7 +170,8 @@ func showNotification(invoke: Invoke, notification: Notification, pluginConfig: 
 }
 
 struct CancelArgs: Decodable {
-  let notifications: [Int]
+  // `cancelAll()` sends no list: cancel every pending notification
+  let notifications: [Int]?
 }
 
 struct Action: Decodable {
@@ -467,9 +468,13 @@ class NotificationPlugin: Plugin, MessagingDelegate {
   @objc func cancel(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(CancelArgs.self)
 
-    UNUserNotificationCenter.current().removePendingNotificationRequests(
-      withIdentifiers: args.notifications.map { String($0) }
-    )
+    if let notifications = args.notifications {
+      UNUserNotificationCenter.current().removePendingNotificationRequests(
+        withIdentifiers: notifications.map { String($0) }
+      )
+    } else {
+      UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+    }
     invoke.resolve()
   }
 
@@ -531,7 +536,7 @@ class NotificationPlugin: Plugin, MessagingDelegate {
 }
 
 @_cdecl("init_plugin_notification")
-func initPlugin() -> Plugin {
+public func initPlugin() -> Plugin {
   // Configure Firebase at plugin load so its default app exists before any
   // Firebase subsystem queries it (avoids [FirebaseCore][I-COR000003]).
   // No network calls or identifiers are generated here: auto-init and data

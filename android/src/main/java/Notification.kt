@@ -53,6 +53,9 @@ class Notification {
   var visibility: Int? = null
   var number: Int? = null
   var silent = false
+  var `when`: Long? = null
+  var usesChronometer: Boolean = false
+  var chronometerCountDown: Boolean = false
 
   fun getSound(context: Context, defaultSound: Int): String? {
     var soundPath: String? = null
