@@ -39,7 +39,9 @@ mod desktop;
 mod mobile;
 #[cfg(mobile)]
 pub use mobile::NotificationActionPerformedPayload;
-pub use tauri_plugin_notification_macros::{fetching_push_notification_data, receive_push_notification};
+pub use tauri_plugin_notification_macros::{
+    fetching_push_notification_data, receive_push_notification,
+};
 
 mod commands;
 mod error;
@@ -53,7 +55,7 @@ pub use mobile::Notification;
 
 #[derive(Debug)]
 pub struct ReceivePushNotificationContext {
-    pub data_dir: std::path::PathBuf
+    pub data_dir: std::path::PathBuf,
 }
 
 /// The notification builder.

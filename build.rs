@@ -121,14 +121,20 @@ fn modify_android_sources() {
         let json: Value = serde_json::from_str(google_services.as_str())
             .expect("google-services.json file does not contain a JSON object.");
         let Value::String(project_id) = json["project_info"]["project_id"].clone() else {
-            panic!("The project_info.project_id property in the google-services.json file is not a string.");
+            panic!(
+                "The project_info.project_id property in the google-services.json file is not a string."
+            );
         };
         let Value::String(app_id) = json["client"][0]["client_info"]["mobilesdk_app_id"].clone()
         else {
-            panic!("The client[0].client_info.mobilesdk_app_id property in the google-services.json file is not a string.");
+            panic!(
+                "The client[0].client_info.mobilesdk_app_id property in the google-services.json file is not a string."
+            );
         };
         let Value::String(api_key) = json["client"][0]["api_key"][0]["current_key"].clone() else {
-            panic!("The client[0].api_key[0].current_key property in the google-services.json file is not a string.");
+            panic!(
+                "The client[0].api_key[0].current_key property in the google-services.json file is not a string."
+            );
         };
 
         modify_file(
