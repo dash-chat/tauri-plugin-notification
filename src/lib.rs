@@ -45,9 +45,20 @@ pub use desktop::Notification;
 #[cfg(mobile)]
 pub use mobile::Notification;
 
+/// What a push hook gets besides the push: on Android also the JNI call it
+/// runs in, for code that acts in the app's process before the app runs, such
+/// as another plugin's. Both pointers are valid only while the hook runs, on
+/// its thread.
 #[derive(Debug)]
 pub struct ReceivePushNotificationContext {
-    pub data_dir: std::path::PathBuf
+    pub data_dir: std::path::PathBuf,
+    /// The `JNIEnv` of the call into the hook, a `*mut jni::sys::JNIEnv`: a
+    /// raw pointer, so that its users need not share this crate's `jni`.
+    #[cfg(target_os = "android")]
+    pub jni_env: *mut std::ffi::c_void,
+    /// The service that received the push, a `jobject`: an Android `Context`.
+    #[cfg(target_os = "android")]
+    pub android_context: *mut std::ffi::c_void,
 }
 
 /// The notification builder.

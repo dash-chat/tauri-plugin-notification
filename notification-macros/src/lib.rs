@@ -22,7 +22,9 @@ pub fn receive_push_notification(_args: TokenStream, input: TokenStream) -> Toke
         #[cfg(target_os = "android")]
         unsafe fn receivepushnotification<'local>(
             mut env: jni::JNIEnv<'local>,
-            _class: jni::objects::JClass<'local>,
+            // `android_fn!` types it as a class, but `receivepushnotification`
+            // is the service's own method: this is the service, a `Context`.
+            service: jni::objects::JClass<'local>,
             jnotification: jni::objects::JString<'local>,
             jdata_dir: jni::objects::JString<'local>,
             main: fn(tauri_plugin_notification::NotificationData, tauri_plugin_notification::ReceivePushNotificationContext) -> Option<tauri_plugin_notification::NotificationData>,
@@ -40,7 +42,9 @@ pub fn receive_push_notification(_args: TokenStream, input: TokenStream) -> Toke
 
             let data_dir = std::path::PathBuf::from(data_dir.as_str());
             let context = tauri_plugin_notification::ReceivePushNotificationContext {
-                data_dir
+                data_dir,
+                jni_env: env.get_raw().cast(),
+                android_context: service.as_raw().cast(),
             };
 
             let notification_data: tauri_plugin_notification::NotificationData = serde_json::from_str(notification.as_str()).expect("Can't convert notification");
@@ -265,7 +269,9 @@ pub fn fetching_push_notification_data(_args: TokenStream, input: TokenStream) -
         #[cfg(target_os = "android")]
         unsafe fn fetchingpushnotificationdata<'local>(
             mut env: jni::JNIEnv<'local>,
-            _class: jni::objects::JClass<'local>,
+            // `android_fn!` types it as a class, but this is the foreground
+            // service's own method: this is the service, a `Context`.
+            service: jni::objects::JClass<'local>,
             jdata_dir: jni::objects::JString<'local>,
             main: fn(tauri_plugin_notification::ReceivePushNotificationContext) -> tauri_plugin_notification::NotificationData,
         ) -> jni::objects::JString<'local> {
@@ -275,6 +281,8 @@ pub fn fetching_push_notification_data(_args: TokenStream, input: TokenStream) -
                 .into();
             let context = tauri_plugin_notification::ReceivePushNotificationContext {
                 data_dir: std::path::PathBuf::from(data_dir.as_str()),
+                jni_env: env.get_raw().cast(),
+                android_context: service.as_raw().cast(),
             };
             let notification = main(context);
             env.new_string(serde_json::to_string(&notification).expect("Can't serialize NotificationData"))
