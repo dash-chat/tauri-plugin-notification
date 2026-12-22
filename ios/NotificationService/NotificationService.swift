@@ -2,6 +2,7 @@ import Foundation
 import NotificationServiceFFI
 import Tauri
 import UserNotifications
+import tauri_plugin_notification
 
 /// The app's notification service extension, which the plugin's build script
 /// adds to the app's Xcode project: runs the app's
@@ -41,13 +42,10 @@ class TauriNotificationService: UNNotificationServiceExtension {
     let json = String(cString: handled)
     tauri_plugin_notification_free_push(handled)
     do {
-      guard let notification = try JSONDecoder().decode(Notification?.self, from: Data(json.utf8))
-      else {
+      guard let content = try standaloneContent(json: json) else {
         finish(UNNotificationContent(), status: nil)
         return
       }
-      let content = try makeNotificationContent(
-        notification, pluginConfig: StoredPluginConfig.load())
       finish(content, status: "delivered")
     } catch {
       Logger.error("TauriNotificationService: \(error.localizedDescription)")
@@ -63,8 +61,7 @@ class TauriNotificationService: UNNotificationServiceExtension {
 
   private func fallback() -> UNNotificationContent {
     let content = UNMutableNotificationContent()
-    content.title =
-      StoredPluginConfig.load()?.iosServiceExtension?.fallbackTitle ?? "New message"
+    content.title = pushFallbackTitle()
     content.sound = pushContent?.sound
     return content
   }

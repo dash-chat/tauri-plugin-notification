@@ -1,5 +1,5 @@
 //! What the plugin's iOS notification service extension
-//! (`ios/Sources/NotificationService.swift`) calls through the entry point
+//! (`ios/NotificationService/NotificationService.swift`) calls through the entry point
 //! `#[receive_push_notification]` exports from the app: the app's handler.
 
 use std::ffi::{c_char, CStr, CString};

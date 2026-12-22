@@ -23,12 +23,25 @@ enum StoredPluginConfig {
 }
 
 /// `group.<app bundle id>`, from the app or any of its extensions.
-func appGroup() -> String? {
+public func appGroup() -> String? {
   var app = Bundle.main.bundleURL
   if app.pathExtension == "appex" {
     app = app.deletingLastPathComponent().deletingLastPathComponent()
   }
   return Bundle(url: app)?.bundleIdentifier.map { "group.\($0)" }
+}
+
+/// What `show` would show for a JSON-encoded notification, or nil for JSON
+/// `null`.
+public func standaloneContent(json: String) throws -> UNNotificationContent? {
+  guard let notification = try JSONDecoder().decode(Notification?.self, from: Data(json.utf8))
+  else { return nil }
+  return try makeNotificationContent(notification, pluginConfig: StoredPluginConfig.load())
+}
+
+/// The title of the notification shown when the push handler fails.
+public func pushFallbackTitle() -> String {
+  StoredPluginConfig.load()?.iosServiceExtension?.fallbackTitle ?? "New message"
 }
 
 /// The standalone `show`: shows a JSON-encoded notification at once. Returns

@@ -21,7 +21,7 @@ ios = { level = "full", notes = "" }
 
 [build-dependencies]
 regex = "1"
-tauri-ios-app-extension = { git = "https://github.com/dash-chat/tauri-ios-app-extension", rev = "f4e9681b3ac6718f67ca0a09ac278fa77e67c7f4" }
+tauri-ios-app-extension = { git = "https://github.com/dash-chat/tauri-ios-app-extension", rev = "d01646921db15c16ed2e55ea699c9f61b0c23786" }
 serde = { workspace = true }
 tauri-plugin = { workspace = true, features = ["build"] }
 serde_json = "1"
