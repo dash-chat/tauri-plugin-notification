@@ -212,12 +212,14 @@ fn ensure_ios_service_extension() {
         if config.communication {
             app_entitlements.push(COMMUNICATION);
         }
-        let updated = tauri_plugin::mobile::update_entitlements(|dict| {
-            for entitlement in app_entitlements {
-                if let Err(err) = tauri_ios_app_extension::add_entitlement(dict, entitlement) {
-                    println!("cargo:warning=Could not update the app's entitlements: {err}");
+        let updated = tauri_ios_app_extension::exclusively(|| {
+            tauri_plugin::mobile::update_entitlements(|dict| {
+                for entitlement in app_entitlements {
+                    if let Err(err) = tauri_ios_app_extension::add_entitlement(dict, entitlement) {
+                        println!("cargo:warning=Could not update the app's entitlements: {err}");
+                    }
                 }
-            }
+            })
         });
         if let Err(err) = updated {
             println!("cargo:warning=Could not update the app's entitlements: {err}");
