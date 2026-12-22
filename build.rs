@@ -186,15 +186,13 @@ fn ensure_ios_service_extension() {
         .map(|config| config.ios_service_extension)
         .unwrap_or_default();
     let mut entitlements = vec![];
-    let mut app_entitlements = vec![];
     if config.communication {
         entitlements.push(COMMUNICATION);
-        app_entitlements.push(COMMUNICATION);
     }
     if config.filtering {
         entitlements.push(FILTERING);
     }
-    tauri_ios_app_extension::ensure(&Extension {
+    let app_group = tauri_ios_app_extension::ensure(&Extension {
         target: config.target.as_deref().unwrap_or("NotificationService"),
         extension_point: "com.apple.usernotifications.service",
         principal_class: "TauriNotificationService",
@@ -202,8 +200,27 @@ fn ensure_ios_service_extension() {
         // The handler reads the app's data, which the app keeps there.
         app_group: true,
         entitlements: &entitlements,
-        app_entitlements: &app_entitlements,
     });
+    #[cfg(target_os = "macos")]
+    if let Some(app_group) = app_group {
+        let mut app_entitlements = vec![Entitlement::Includes(
+            tauri_ios_app_extension::APP_GROUPS,
+            &app_group,
+        )];
+        if config.communication {
+            app_entitlements.push(COMMUNICATION);
+        }
+        let updated = tauri_plugin::mobile::update_entitlements(|dict| {
+            for entitlement in app_entitlements {
+                if let Err(err) = tauri_ios_app_extension::add_entitlement(dict, entitlement) {
+                    println!("cargo:warning=Could not update the app's entitlements: {err}");
+                }
+            }
+        });
+        if let Err(err) = updated {
+            println!("cargo:warning=Could not update the app's entitlements: {err}");
+        }
+    }
 }
 
 fn main() {
