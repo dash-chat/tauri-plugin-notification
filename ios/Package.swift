@@ -16,7 +16,7 @@ let package = Package(
     .library(
       name: "tauri-plugin-notification",
       type: .static,
-      targets: ["tauri-plugin-notification"])
+      targets: ["tauri-plugin-notification", "NotificationService"])
   ],
   dependencies: [
     .package(name: "Tauri", path: "../.tauri/tauri-api"),
@@ -30,9 +30,18 @@ let package = Package(
       dependencies: [
         .byName(name: "Tauri"),
         .product(name: "FirebaseMessaging", package: "Firebase"),
-        "NotificationServiceFFI",
       ],
       path: "Sources"),
+    // Apart, so that only the extension links it: it calls the app's
+    // `#[receive_push_notification]` handler, which not every app has.
+    .target(
+      name: "NotificationService",
+      dependencies: [
+        "tauri-plugin-notification",
+        "NotificationServiceFFI",
+        .byName(name: "Tauri"),
+      ],
+      path: "NotificationService"),
     .target(
       name: "NotificationServiceFFI",
       path: "NotificationServiceFFI"),
