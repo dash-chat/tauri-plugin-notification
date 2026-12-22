@@ -30,7 +30,11 @@ let package = Package(
       dependencies: [
         .byName(name: "Tauri"),
         .product(name: "FirebaseMessaging", package: "Firebase"),
+        "NotificationServiceFFI",
       ],
-      path: "Sources")
+      path: "Sources"),
+    .target(
+      name: "NotificationServiceFFI",
+      path: "NotificationServiceFFI"),
   ]
 )

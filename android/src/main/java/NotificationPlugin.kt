@@ -232,10 +232,12 @@ class NotificationPlugin(private val activity: Activity): Plugin(activity) {
     this.webView = webView
     notificationStorage = NotificationStorage(activity, jsonMapper())
     
+    val config = getConfig(PluginConfig::class.java)
+    StandaloneNotification.saveConfig(activity, config)
     val manager = TauriNotificationManager(
       notificationStorage,
       activity,
-      getConfig(PluginConfig::class.java)
+      config
     )
     manager.createNotificationChannel()
     this.manager = manager
