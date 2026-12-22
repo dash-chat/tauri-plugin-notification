@@ -148,7 +148,9 @@ fn modify_android_sources() {
     }
 }
 
-/// `plugins.notification.iosServiceExtension` in the app's Tauri config.
+/// `plugins.notification.iosServiceExtension` in the app's Tauri config. Its
+/// `fallbackTitle`, shown when the handler fails or runs out of time, is read
+/// by the extension itself.
 #[cfg(feature = "push-notifications-fcm")]
 #[derive(serde::Deserialize, Default)]
 #[serde(rename_all = "camelCase")]

@@ -9,8 +9,10 @@ use crate::{NotificationData, ReceivePushNotificationContext};
 pub type PushHandler =
     fn(NotificationData, ReceivePushNotificationContext) -> Option<NotificationData>;
 
-/// Runs `handler` on the JSON-encoded notification iOS delivered, and returns
-/// the notification to show instead, JSON-encoded, or null to show none.
+/// Runs `handler` on the JSON-encoded notification iOS delivered. Returns
+/// the notification to show instead, JSON-encoded, or JSON `null` to show
+/// none; a null pointer when the handler panicked or the notification could
+/// not be read, for the extension to show its fallback.
 ///
 /// # Safety
 /// Both arguments must be valid, NUL-terminated strings.
@@ -27,9 +29,13 @@ pub unsafe fn receive(
     let context = ReceivePushNotificationContext {
         data_dir: data_dir.as_ref().into(),
     };
-    handler(notification, context)
-        .and_then(showable)
-        .and_then(|notification| serde_json::to_string(&notification).ok())
+    // Unwinding out of an `extern "C"` function aborts the extension, and iOS
+    // then shows the push as it was sent.
+    let Ok(handled) = std::panic::catch_unwind(|| handler(notification, context)) else {
+        return std::ptr::null_mut();
+    };
+    serde_json::to_string(&handled.and_then(showable))
+        .ok()
         .and_then(|json| CString::new(json).ok())
         .map_or(std::ptr::null_mut(), CString::into_raw)
 }

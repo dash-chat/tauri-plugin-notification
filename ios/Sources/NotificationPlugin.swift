@@ -86,7 +86,13 @@ struct ConversationStyle: Decodable {
   var conversationIconBytes: String?
 }
 
+struct IosServiceExtensionConfig: Codable {
+  /// The title shown when the push handler fails or runs out of time.
+  var fallbackTitle: String?
+}
+
 struct NotificationPluginConfig: Codable {
+  var iosServiceExtension: IosServiceExtensionConfig?
   /// Default notification sound. "default" → system default; otherwise a
   /// bundled file name. Used when a notification does not specify its own.
   var sound: String?

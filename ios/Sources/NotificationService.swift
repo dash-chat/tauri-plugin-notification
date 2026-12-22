@@ -34,13 +34,18 @@ class TauriNotificationService: UNNotificationServiceExtension {
       let handled = tauri_plugin_notification_receive_push(
         String(decoding: push, as: UTF8.self), dataDir)
     else {
-      finish(UNNotificationContent(), status: nil)
+      Logger.error("TauriNotificationService: the push handler failed")
+      finish(fallback(), status: "fallback")
       return
     }
     let json = String(cString: handled)
     tauri_plugin_notification_free_push(handled)
     do {
-      let notification = try JSONDecoder().decode(Notification.self, from: Data(json.utf8))
+      guard let notification = try JSONDecoder().decode(Notification?.self, from: Data(json.utf8))
+      else {
+        finish(UNNotificationContent(), status: nil)
+        return
+      }
       let content = try makeNotificationContent(
         notification, pluginConfig: StoredPluginConfig.load())
       finish(content, status: "delivered")
@@ -58,7 +63,8 @@ class TauriNotificationService: UNNotificationServiceExtension {
 
   private func fallback() -> UNNotificationContent {
     let content = UNMutableNotificationContent()
-    content.title = "New message"
+    content.title =
+      StoredPluginConfig.load()?.iosServiceExtension?.fallbackTitle ?? "New message"
     content.sound = pushContent?.sound
     return content
   }
