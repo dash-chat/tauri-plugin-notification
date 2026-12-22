@@ -86,7 +86,7 @@ struct ConversationStyle: Decodable {
   var conversationIconBytes: String?
 }
 
-struct NotificationPluginConfig: Decodable {
+struct NotificationPluginConfig: Codable {
   /// Default notification sound. "default" → system default; otherwise a
   /// bundled file name. Used when a notification does not specify its own.
   var sound: String?
@@ -137,6 +137,19 @@ struct RemoveActiveArgs: Decodable {
 func showNotification(invoke: Invoke, notification: Notification, pluginConfig: NotificationPluginConfig?)
   throws -> UNNotificationRequest
 {
+  try postNotification(notification, pluginConfig: pluginConfig) { error in
+    if let error {
+      invoke.reject(error.localizedDescription)
+    }
+  }
+}
+
+/// Hands `notification` to the notification center: the in-app `show` and
+/// the standalone `show` both end here.
+func postNotification(
+  _ notification: Notification, pluginConfig: NotificationPluginConfig?,
+  added: @escaping (Error?) -> Void
+) throws -> UNNotificationRequest {
   var content: UNNotificationContent
   do {
     content = try makeNotificationContent(notification, pluginConfig: pluginConfig)
@@ -159,12 +172,7 @@ func showNotification(invoke: Invoke, notification: Notification, pluginConfig: 
     identifier: "\(notification.id)", content: content, trigger: trigger
   )
 
-  let center = UNUserNotificationCenter.current()
-  center.add(request) { (error: Error?) in
-    if let theError = error {
-      invoke.reject(theError.localizedDescription)
-    }
-  }
+  UNUserNotificationCenter.current().add(request, withCompletionHandler: added)
 
   return request
 }
@@ -222,6 +230,7 @@ class NotificationPlugin: Plugin, MessagingDelegate {
     Messaging.messaging().delegate = self
     notificationHandler.webView = webview
     pluginConfig = try? parseConfig(NotificationPluginConfig.self)
+    StoredPluginConfig.save(pluginConfig)
 
     // Install APNS hook on the live UIApplicationDelegate class as early as
     // possible — before iOS ever delivers a push token. Firebase's own
@@ -538,7 +547,11 @@ func initPlugin() -> Plugin {
   // collection are disabled via Info.plist (FirebaseMessagingAutoInitEnabled,
   // FirebaseDataCollectionDefaultEnabled) until the user consents in
   // registerForPushNotifications.
-  if FirebaseApp.app() == nil {
+  // An app without FCM has no GoogleService-Info.plist, and configure()
+  // throws without one.
+  if FirebaseApp.app() == nil,
+    Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil
+  {
     FirebaseApp.configure()
   }
   return NotificationPlugin()

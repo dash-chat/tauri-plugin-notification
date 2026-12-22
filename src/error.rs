@@ -14,6 +14,9 @@ pub enum Error {
     #[error(transparent)]
     PluginInvoke(#[from] tauri::plugin::mobile::PluginInvokeError),
 
+    #[error("could not show the notification: {0}")]
+    Show(String),
+
     #[cfg(feature = "push-notifications-fcm")]
     #[error("Error registering with FCM: {0}")]
     RegisterWithFcmError(String),

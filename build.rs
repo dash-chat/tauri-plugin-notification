@@ -148,7 +148,68 @@ fn modify_android_sources() {
     }
 }
 
+/// `plugins.notification.iosServiceExtension` in the app's Tauri config.
+#[cfg(feature = "push-notifications-fcm")]
+#[derive(serde::Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct IosServiceExtensionConfig {
+    /// Also names its bundle id: an app keeps the capabilities Apple granted
+    /// its existing extension by giving its target's name.
+    target: Option<String>,
+    /// Shows chat messages as communication notifications.
+    #[serde(default)]
+    communication: bool,
+    /// Shows nothing when the handler returns nothing, else the push as sent.
+    /// Apple grants it on request.
+    #[serde(default)]
+    filtering: bool,
+}
+
+/// Adds the notification service extension, which runs the app's
+/// `#[receive_push_notification]` on every push.
+#[cfg(feature = "push-notifications-fcm")]
+fn ensure_ios_service_extension() {
+    use tauri_ios_app_extension::{Entitlement, Extension};
+
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct PluginConfig {
+        #[serde(default)]
+        ios_service_extension: IosServiceExtensionConfig,
+    }
+    const COMMUNICATION: Entitlement =
+        Entitlement::Enabled("com.apple.developer.usernotifications.communication");
+    const FILTERING: Entitlement =
+        Entitlement::Enabled("com.apple.developer.usernotifications.filtering");
+
+    let config = tauri_plugin::plugin_config::<PluginConfig>("notification")
+        .map(|config| config.ios_service_extension)
+        .unwrap_or_default();
+    let mut entitlements = vec![];
+    let mut app_entitlements = vec![];
+    if config.communication {
+        entitlements.push(COMMUNICATION);
+        app_entitlements.push(COMMUNICATION);
+    }
+    if config.filtering {
+        entitlements.push(FILTERING);
+    }
+    tauri_ios_app_extension::ensure(&Extension {
+        target: config.target.as_deref().unwrap_or("NotificationService"),
+        extension_point: "com.apple.usernotifications.service",
+        principal_class: "TauriNotificationService",
+        link_symbol: "tauri_plugin_notification_service",
+        // The handler reads the app's data, which the app keeps there.
+        app_group: true,
+        entitlements: &entitlements,
+        app_entitlements: &app_entitlements,
+    });
+}
+
 fn main() {
+    #[cfg(feature = "push-notifications-fcm")]
+    ensure_ios_service_extension();
+
     let mut android_path = String::from("android");
 
     #[cfg(feature = "push-notifications-fcm")]

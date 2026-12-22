@@ -27,6 +27,10 @@ pub use tauri_plugin_notification_models::*;
 #[cfg(target_os = "android")]
 pub use ndk_context;
 
+#[cfg(target_os = "ios")]
+#[doc(hidden)]
+pub mod ios_push_extension;
+
 #[cfg(desktop)]
 mod desktop;
 #[cfg(mobile)]
@@ -36,8 +40,10 @@ pub use mobile::NotificationActionPerformedPayload;
 pub use tauri_plugin_notification_macros::{fetching_push_notification_data, receive_push_notification};
 
 mod commands;
+mod standalone;
 mod error;
 
+pub use standalone::show;
 pub use error::{Error, Result};
 
 #[cfg(desktop)]
